@@ -2,7 +2,7 @@ import json
 import re
 import sqlite3
 import time
-from collections import Counter
+from collections import Counter, defaultdict
 from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
@@ -242,6 +242,8 @@ class SearchIndex:
         self.authors = self.manifest.get("authors", {})
         self.collections = self.manifest.get("collections", {})
         self.vector_rows = []
+        self.vector_positions = {}
+        self.all_vector_positions = np.empty(0, dtype=np.int32)
         self.matrix = None
         if self.manifest["embedding_model"]:
             with closing(self.connect()) as db:
@@ -249,6 +251,12 @@ class SearchIndex:
             self.matrix = np.stack([np.frombuffer(row[2], dtype=np.float32) for row in self.vector_rows])
             self.matrix /= np.maximum(np.linalg.norm(self.matrix, axis=1, keepdims=True), 1e-12)
             self.vector_rows = [(row[0], row[1]) for row in self.vector_rows]
+            positions = defaultdict(list)
+            for position, (_, title) in enumerate(self.vector_rows):
+                positions[title].append(position)
+            self.vector_positions = {title: np.asarray(items, dtype=np.int32)
+                                     for title, items in positions.items()}
+            self.all_vector_positions = np.arange(len(self.vector_rows), dtype=np.int32)
 
     def connect(self):
         return sqlite3.connect(self.path.as_uri() + "?mode=ro", uri=True)
@@ -256,6 +264,14 @@ class SearchIndex:
     def titles(self):
         with closing(self.connect()) as db:
             return [row[0] for row in db.execute("SELECT DISTINCT title FROM chunks ORDER BY title")]
+
+    def eligible_vectors(self, titles):
+        if titles == self.vector_positions.keys():
+            return self.all_vector_positions
+        groups = [self.vector_positions[title] for title in titles
+                  if title in self.vector_positions]
+        return (np.sort(np.concatenate(groups)) if groups
+                else np.empty(0, dtype=np.int32))
 
     def result(self, row, score, terms, ranks):
         row.update(score=round(score, 6), pages=json.loads(row["pages"]),
@@ -407,7 +423,7 @@ class SearchIndex:
                     raise ValueError("Embedding model changed; rebuild the index")
                 query = np.asarray(embed([focused], model, query=True)[0], dtype=np.float32)
                 similarity = (self.matrix @ query) / max(np.linalg.norm(query), 1e-12)
-                eligible = np.array([i for i, row in enumerate(self.vector_rows) if row[1] in eligible_titles], dtype=int)
+                eligible = self.eligible_vectors(eligible_titles)
                 for rank, index in enumerate(top_semantic_indices(similarity, eligible, candidates), 1):
                     scores[self.vector_rows[index][0]] += (3 if collection == 'songs' else 1) / (60 + rank)
                     ranks.setdefault(self.vector_rows[index][0], {})["meaning"] = rank

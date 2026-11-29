@@ -82,6 +82,9 @@ similarity(q, d) = dot(q, d) / (norm(q) * norm(d))
 Search is an exact NumPy matrix scan, not an approximate nearest-neighbor index.
 At 768 float32 dimensions, raw vectors use about 3 KB per passage before other
 overhead. Startup caching trades memory for lower repeated-query latency.
+Filtered hybrid searches also keep vector positions by title, avoiding a second
+scan of every title after the similarity calculation. The similarity calculation
+still covers the full cached matrix.
 
 ## Hybrid ranking and scope
 
