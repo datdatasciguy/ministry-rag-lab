@@ -69,8 +69,14 @@ def formatted_excerpt(text, passage):
     spans = list(re.finditer(r"\S+", text))
     return text[spans[start].start():spans[end - 1].end()]
 
-def top_semantic_indices(similarity, eligible, limit):
-    scores = similarity[eligible]
+def scoped_semantic_similarity(matrix, query, eligible):
+    norm = max(np.linalg.norm(query), 1e-12)
+    # Narrow scopes avoid scoring unrelated books; broad scopes avoid copying most vectors.
+    if len(eligible) * 20 <= len(matrix):
+        return (matrix[eligible] @ query) / norm
+    return (matrix @ query)[eligible] / norm
+
+def top_semantic_indices(scores, eligible, limit):
     if len(scores) <= limit:
         return eligible[np.argsort(-scores, kind="stable")]
     cutoff = np.partition(scores, len(scores) - limit)[len(scores) - limit]
@@ -422,8 +428,8 @@ class SearchIndex:
                 if model_digest(model) != self.manifest["embedding_digest"]:
                     raise ValueError("Embedding model changed; rebuild the index")
                 query = np.asarray(embed([focused], model, query=True)[0], dtype=np.float32)
-                similarity = (self.matrix @ query) / max(np.linalg.norm(query), 1e-12)
                 eligible = self.eligible_vectors(eligible_titles)
+                similarity = scoped_semantic_similarity(self.matrix, query, eligible)
                 for rank, index in enumerate(top_semantic_indices(similarity, eligible, candidates), 1):
                     scores[self.vector_rows[index][0]] += (3 if collection == 'songs' else 1) / (60 + rank)
                     ranks.setdefault(self.vector_rows[index][0], {})["meaning"] = rank
