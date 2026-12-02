@@ -343,6 +343,9 @@ class SearchIndex:
             return {"title": section["title"], "sections": blocks, "more": more, "words_each_side": words}
 
     def search(self, question, mode="lexical", limit=5, book="", author="auto", collection="all", preferred_topics=None):
+        return self._search(question, mode, limit, book, author, collection, preferred_topics)
+
+    def _search(self, question, mode, limit, book, author, collection, preferred_topics, query_cache=None):
         if not question.strip() or len(question) > 2000 or not 1 <= limit <= 100:
             raise ValueError("Enter a question up to 2,000 characters and a limit from 1 to 100")
         if mode not in {"lexical", "hybrid"}:
@@ -355,8 +358,10 @@ class SearchIndex:
         if collection == "balanced":
             if limit < 3:
                 raise ValueError("Choose at least three passages for balanced sources")
-            groups = {kind: self.search(question, mode, limit, book if kind == "ministry" else "",
-                                       author if kind == "ministry" else "all", kind, preferred_topics)
+            query_cache = {}
+            groups = {kind: self._search(question, mode, limit, book if kind == "ministry" else "",
+                                        author if kind == "ministry" else "all", kind, preferred_topics,
+                                        query_cache)
                       for kind in ["ministry", "bible", "notes"]}
             selected = []
             # Two ministry slots for each Bible + footnote pair
@@ -425,9 +430,16 @@ class SearchIndex:
                 model = self.manifest["embedding_model"]
                 if not model:
                     raise ValueError("Build an index with an embedding model for hybrid search")
-                if model_digest(model) != self.manifest["embedding_digest"]:
-                    raise ValueError("Embedding model changed; rebuild the index")
-                query = np.asarray(embed([focused], model, query=True)[0], dtype=np.float32)
+                if query_cache is None:
+                    query_cache = {}
+                if not query_cache.get("model_verified"):
+                    if model_digest(model) != self.manifest["embedding_digest"]:
+                        raise ValueError("Embedding model changed; rebuild the index")
+                    query_cache["model_verified"] = True
+                vectors = query_cache.setdefault("vectors", {})
+                if focused not in vectors:
+                    vectors[focused] = np.asarray(embed([focused], model, query=True)[0], dtype=np.float32)
+                query = vectors[focused]
                 eligible = self.eligible_vectors(eligible_titles)
                 similarity = scoped_semantic_similarity(self.matrix, query, eligible)
                 for rank, index in enumerate(top_semantic_indices(similarity, eligible, candidates), 1):

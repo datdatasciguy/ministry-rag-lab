@@ -184,8 +184,9 @@ Balanced collection mode uses source quotas rather than pretending raw BM25 or
 vector scores from different collections are directly comparable: roughly half
 the selected passages are ministry and half are Bible verses plus footnotes,
 split between those two types. Each collection is ranked separately, then passages
-are interleaved. Book/author filters apply to ministry, so a Witness Lee question
-can still receive Bible evidence. When a collection lacks candidates, other
+are interleaved. Hybrid searches reuse the same local query embedding across
+those collection passes. Book/author filters apply to ministry, so a Witness Lee
+question can still receive Bible evidence. When a collection lacks candidates, other
 available sources fill the slots; actual counts are displayed. The prompt asks
 for comparable attention and citations to both groups where relevant. Quotas
 control evidence representation, not factual support or exact prose proportions.
