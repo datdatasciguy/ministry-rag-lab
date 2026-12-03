@@ -344,7 +344,6 @@ def create_app(index_path, model, desktop=False, lan_address=None, lan_subnet=No
     return app
 
 def main():
-    # Arguments
     parser = argparse.ArgumentParser(description="Open a local book search interface.")
     parser.add_argument("--index")
     parser.add_argument("--model")

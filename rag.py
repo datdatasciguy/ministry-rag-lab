@@ -7,7 +7,6 @@ from model_options import model_profile, read_settings
 from search import SearchIndex, build_index, extend_index
 
 def main():
-    # Arguments
     parser = argparse.ArgumentParser(description="Search local books and ask a local model about passages.")
     commands = parser.add_subparsers(dest="command", required=True)
     build = commands.add_parser("build")

@@ -1,9 +1,9 @@
 # Ministry Search RAG
 
-A local reading assistant for a book collection. Find passages first, then ask
-a small local model to explain them with numbered sources. The books stay on
-your computer. This repository contains the application code and documentation;
-you supply the collection.
+A local reading assistant for a collection you supply. Search passages across
+books, Bible verses, footnotes and songs, then ask a local model to answer with
+numbered sources you can open and read. The collection stays on your computer;
+this repo contains the app and setup notes.
 
 ## Desktop download
 
@@ -30,7 +30,7 @@ Answers distinguish direct support, related background teachings and no useful e
 
 Searches mentioning masturbation also retrieve the background topics sexual immorality, fornication, sexual purity and self-control. The UI reports these extra topics. This is a limited, explicit query expansion, not a declaration that the conduct belongs to any particular category. Existing collection, book and author filters still apply.
 
-## Run from source
+## Research and related searches
 
 For questions that need a wider view, open **Deep research** below the search controls. It reads the selected collection in saved batches, collects verified excerpts, then combines small summaries into a final cited report. You can pause, resume and summarize the findings so far. Start with a short time or batch budget; a full collection run can take hours or days. See [how Deep research works](docs/deep_research.md).
 
@@ -40,7 +40,9 @@ Introductory questions use the same RAG as other questions. The local model iden
 
 [Reviewed website references](docs/website_sources.md) can be added to a new local index. Relevant LSM, DCP, A Faithful Word and localchurches.org pages receive a limited retrieval preference, with targeted introductions and FAQs prioritized for common questions. Website publisher labels distinguish these from individual authors' books. Downloaded text stays local.
 
-Python 3.11+ and [Ollama](https://ollama.com/) for model features.
+## Run from source
+
+Use Python 3.11+ and [Ollama](https://ollama.com/) for model features.
 
 ```bash
 python -m pip install -r requirements.txt
