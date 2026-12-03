@@ -444,6 +444,11 @@ async function submitQuery(event) {
     const balance = data.collection === 'balanced' ? ` · ${counts.ministry || 0} ministry / ${counts.bible || 0} Bible / ${counts.notes || 0} footnotes` : '';
     const related = data.related_topics?.length ? ` Related wording also searched: ${data.related_topics.join(', ')}. Search expansion does not establish a teaching or classification.` : '';
     element('status').textContent = data.question_refused ? 'The original question was not answered as framed.' : data.policy_intro ? 'The interpreted question is shown above. Use respectful, specific wording to search the ministry.' : `${data.sources.length} passages found · ${collection} · ${scope}${balance}.${related} Check the sources before relying on a generated answer.`;
+    if (typeof data.processing_ms === 'number') {
+      const selection = typeof data.initial_selection_ms === 'number'
+        ? `Initial source selection ${(data.initial_selection_ms / 1000).toFixed(2)}s · ` : '';
+      element('status').textContent += ` ${selection}Local processing ${(data.processing_ms / 1000).toFixed(2)}s.`;
+    }
   } catch (error) {
     element('status').className = 'error';
     element('status').textContent = error.message;

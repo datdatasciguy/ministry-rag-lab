@@ -1,6 +1,7 @@
 import argparse
 import html
 import ipaddress
+import time
 from collections import Counter
 from contextlib import closing
 from pathlib import Path
@@ -119,6 +120,10 @@ def create_app(index_path, model, desktop=False, lan_address=None, lan_subnet=No
 
     @app.post("/api/query")
     def query(body: Query):
+        started = time.perf_counter()
+
+        def complete(payload):
+            return {**payload, "processing_ms": round((time.perf_counter() - started) * 1000, 1)}
         try:
             question, original = original_wording(body.question, body.answer_original)
             corrected = normalize_ministry_question(question)
@@ -136,8 +141,9 @@ def create_app(index_path, model, desktop=False, lan_address=None, lan_subnet=No
                 body = body.model_copy(update={'question': guidance['query_rewrite']})
                 search_question = guidance['search_question']
             elif guidance:
-                return {**guidance, "scope": author_scope(body.question, body.author),
-                        "collection": body.collection, "answer_sources": 0, "source_counts": {}, "related_topics": []}
+                return complete({**guidance, "scope": author_scope(body.question, body.author),
+                                 "collection": body.collection, "answer_sources": 0,
+                                 "source_counts": {}, "related_topics": []})
             scope = author_scope(body.question, body.author)
             selected_model = body.model or model
             preferred_topics = None
@@ -191,7 +197,9 @@ def create_app(index_path, model, desktop=False, lan_address=None, lan_subnet=No
                         return select_sources(pool)
                 pool = index.search(search_question, mode, pool_limit, body.book, search_author, body.collection, preferred_topics)
                 return select_sources(pool)
+            selection_started = time.perf_counter()
             hits = retrieve(body.mode)
+            initial_selection_ms = round((time.perf_counter() - selection_started) * 1000, 1)
             counts = dict(Counter(hit["kind"] for hit in hits))
             related = related_topics(body.question)
             if body.answer:
@@ -243,9 +251,15 @@ def create_app(index_path, model, desktop=False, lan_address=None, lan_subnet=No
                 if planning_warning:
                     result.setdefault("evidence_warnings", []).append(planning_warning)
                 counts = dict(Counter(hit["kind"] for hit in result["sources"]))
-                return {**result, **interpretation, **song_status(len(result["sources"])), "scope": scope, "collection": body.collection,
-                        "answer_sources": len(result["sources"]), "source_counts": counts, "related_topics": related}
-            return {"sources": hits, **interpretation, **song_status(len(hits)), "answer": "No matching passages found in this scope." if not hits else "", "citations": [], "abstain": not hits, "scope": scope, "collection": body.collection, "source_counts": counts, "related_topics": related}
+                return complete({**result, **interpretation, **song_status(len(result["sources"])), "scope": scope,
+                                 "collection": body.collection, "answer_sources": len(result["sources"]),
+                                 "source_counts": counts, "related_topics": related,
+                                 "initial_selection_ms": initial_selection_ms})
+            return complete({"sources": hits, **interpretation, **song_status(len(hits)),
+                             "answer": "No matching passages found in this scope." if not hits else "",
+                             "citations": [], "abstain": not hits, "scope": scope,
+                             "collection": body.collection, "source_counts": counts,
+                             "related_topics": related, "initial_selection_ms": initial_selection_ms})
         except (ValueError, RuntimeError) as error:
             raise HTTPException(status_code=400, detail=str(error)) from error
 

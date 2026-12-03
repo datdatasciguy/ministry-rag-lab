@@ -180,6 +180,12 @@ evidence increases prompt cost and can include less relevant matches; it does no
 guarantee better answers. Citation cards show the actual supplied set and the
 context setting so this boundary is visible.
 
+The local interface reports initial source-selection and server processing
+time. Initial selection includes retrieval and optional song or diversity review;
+processing also includes planning, answer generation and any retries. These
+wall-clock measurements depend on the computer and selected model. They exclude
+response transfer and do not measure relevance or answer support.
+
 Balanced collection mode uses source quotas rather than pretending raw BM25 or
 vector scores from different collections are directly comparable: roughly half
 the selected passages are ministry and half are Bible verses plus footnotes,
