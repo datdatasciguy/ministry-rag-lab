@@ -1,6 +1,7 @@
 import argparse
 import json
 import sqlite3
+from collections import Counter
 
 from local_model import generate
 from model_options import model_profile, read_settings
@@ -28,6 +29,9 @@ def main():
         query.add_argument("--collection", choices=["all", "ministry", "bible", "notes", "balanced"], default="all")
         query.add_argument("--limit", type=int, default=None if name == "ask" else 6,
                            help="Passages to return (search: 1–100; ask: 1–40)")
+        if name == "search":
+            query.add_argument("--ids-only", action="store_true",
+                               help="Return ranked passage IDs and source counts without passage text")
         if name == "ask":
             query.add_argument("--model")
             query.add_argument("--length", choices=["short", "medium", "detailed", "custom"], default="medium")
@@ -42,7 +46,11 @@ def main():
             model = (args.model or read_settings().get("model", "qwen2.5:7b")) if args.command == "ask" else ""
             limit = args.limit if args.limit is not None else min(8, model_profile(model)["sources"])
             hits = SearchIndex(args.index).search(args.question, args.mode, limit, args.book, args.author, args.collection)
-            result = generate(args.question, hits, model, args.length, args.words) if args.command == "ask" and hits else {"sources": hits}
+            if args.command == "search" and args.ids_only:
+                result = {"passage_ids": [hit["id"] for hit in hits],
+                          "source_counts": dict(Counter(hit["kind"] for hit in hits))}
+            else:
+                result = generate(args.question, hits, model, args.length, args.words) if args.command == "ask" and hits else {"sources": hits}
         print(json.dumps(result, indent=2, ensure_ascii=False))
     except (ValueError, RuntimeError, OSError, sqlite3.Error) as error:
         parser.exit(1, str(error) + "\n")

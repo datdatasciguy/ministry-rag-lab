@@ -51,6 +51,11 @@ python rag.py search "Your question" --index data/books.sqlite
 python app.py --index data/books.sqlite
 ```
 
+For local retrieval comparisons, add `--ids-only` to `rag.py search`. It prints
+ranked passage IDs and actual source-kind counts, without passage text or the
+question. Keep the output local: IDs still refer to your private index. This
+does not score relevance or answer support on its own.
+
 When you add new, distinct book titles later, extend the index into a new file:
 
 ```bash
