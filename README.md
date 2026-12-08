@@ -56,6 +56,13 @@ ranked passage IDs and actual source-kind counts, without passage text or the
 question. Keep the output local: IDs still refer to your private index. This
 does not score relevance or answer support on its own.
 
+To compare lexical and hybrid ranking on the same local query and filters, use
+`python rag.py compare "Your question" --index data/books.sqlite --limit 10`.
+The JSON keeps each ranked ID list, its source mix, and the number of IDs shared
+at that limit. It omits passage text and the question, but IDs still belong to
+your private index. Overlap is not a relevance score; review the actual
+passages and support labels privately before judging either mode.
+
 When you add new, distinct book titles later, extend the index into a new file:
 
 ```bash

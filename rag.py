@@ -19,16 +19,17 @@ def main():
     extend.add_argument("--base", required=True)
     extend.add_argument("--source", action="append", required=True)
     extend.add_argument("--index", required=True)
-    for name in ("search", "ask"):
+    for name in ("search", "ask", "compare"):
         query = commands.add_parser(name)
         query.add_argument("question")
         query.add_argument("--index", required=True)
-        query.add_argument("--mode", choices=["lexical", "hybrid"], default="lexical")
+        if name != "compare":
+            query.add_argument("--mode", choices=["lexical", "hybrid"], default="lexical")
         query.add_argument("--book", default="")
         query.add_argument("--author", choices=["auto", "all", "Witness Lee", "Watchman Nee"], default="auto")
         query.add_argument("--collection", choices=["all", "ministry", "bible", "notes", "balanced"], default="all")
         query.add_argument("--limit", type=int, default=None if name == "ask" else 6,
-                           help="Passages to return (search: 1–100; ask: 1–40)")
+                           help="Passages to return (search/compare: 1–100; ask: 1–40)")
         if name == "search":
             query.add_argument("--ids-only", action="store_true",
                                help="Return ranked passage IDs and source counts without passage text")
@@ -45,12 +46,25 @@ def main():
         else:
             model = (args.model or read_settings().get("model", "qwen2.5:7b")) if args.command == "ask" else ""
             limit = args.limit if args.limit is not None else min(8, model_profile(model)["sources"])
-            hits = SearchIndex(args.index).search(args.question, args.mode, limit, args.book, args.author, args.collection)
-            if args.command == "search" and args.ids_only:
-                result = {"passage_ids": [hit["id"] for hit in hits],
-                          "source_counts": dict(Counter(hit["kind"] for hit in hits))}
+            index = SearchIndex(args.index)
+            if args.command == "compare":
+                if not index.manifest["embedding_model"]:
+                    raise ValueError("Build an index with embeddings to compare retrieval modes")
+                lexical = index.search(args.question, "lexical", limit, args.book, args.author, args.collection)
+                hybrid = index.search(args.question, "hybrid", limit, args.book, args.author, args.collection)
+                lexical_ids = [hit["id"] for hit in lexical]
+                hybrid_ids = [hit["id"] for hit in hybrid]
+                result = {"lexical_ids": lexical_ids, "hybrid_ids": hybrid_ids,
+                          "overlap_at_limit": len(set(lexical_ids) & set(hybrid_ids)),
+                          "lexical_source_counts": dict(Counter(hit["kind"] for hit in lexical)),
+                          "hybrid_source_counts": dict(Counter(hit["kind"] for hit in hybrid))}
             else:
-                result = generate(args.question, hits, model, args.length, args.words) if args.command == "ask" and hits else {"sources": hits}
+                hits = index.search(args.question, args.mode, limit, args.book, args.author, args.collection)
+                if args.command == "search" and args.ids_only:
+                    result = {"passage_ids": [hit["id"] for hit in hits],
+                              "source_counts": dict(Counter(hit["kind"] for hit in hits))}
+                else:
+                    result = generate(args.question, hits, model, args.length, args.words) if args.command == "ask" and hits else {"sources": hits}
         print(json.dumps(result, indent=2, ensure_ascii=False))
     except (ValueError, RuntimeError, OSError, sqlite3.Error) as error:
         parser.exit(1, str(error) + "\n")
