@@ -63,6 +63,25 @@ at that limit. It omits passage text and the question, but IDs still belong to
 your private index. Overlap is not a relevance score; review the actual
 passages and support labels privately before judging either mode.
 
+After reviewing both ranked lists against the local collection, put one
+question per line in an ignored JSONL file. Each line needs a private
+`query_id`, the `lexical_ids` and `hybrid_ids` from `rag.py compare`, and a
+`relevance` object mapping reviewed passage IDs (as strings) to grades 0–3.
+Use 0 for irrelevant, 1 for partly useful, 2 for relevant, and 3 for directly
+supporting the question. Review every retrieved ID within the chosen cutoff;
+you can label additional candidates for the ideal ranking. Then run:
+
+```bash
+python evaluate_retrieval.py outputs/reviewed-rankings.jsonl --limit 10
+```
+
+The scorer reports paired mean precision, nDCG, and reciprocal rank at the
+cutoff, plus the number of pairs skipped for missing judgments. It prints no
+questions, passages, or IDs. Scores use the reviewed candidate pool as their
+reference, not every relevant passage in the corpus; incomplete judgments and
+small question sets limit what the numbers mean. Keep review files and results
+local. Answer-support review is a separate step.
+
 When you add new, distinct book titles later, extend the index into a new file:
 
 ```bash
