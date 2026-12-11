@@ -63,6 +63,21 @@ at that limit. It omits passage text and the question, but IDs still belong to
 your private index. Overlap is not a relevance score; review the actual
 passages and support labels privately before judging either mode.
 
+For a real-collection review, make a private JSONL file with one line per
+question, for example `{"query_id":"q1","question":"..."}`. Optional
+`book`, `author`, and `collection` fields use the same filters as `rag.py`.
+Build an offline review page from your local index:
+
+```bash
+python review_retrieval.py --index data/books.sqlite --queries outputs/questions.jsonl --output outputs/review-1.html --limit 10
+```
+
+Open the HTML locally. It shows each distinct passage once with its lexical
+and hybrid ranks. Grade its relevance 0–3, then save the ratings JSONL from
+the page. The saved file has IDs and grades but no question or passage text.
+Both the page and ratings are private; keep them under `outputs/`. Save a new
+file before closing the page, since it does not store ratings between visits.
+
 After reviewing both ranked lists against the local collection, put one
 question per line in an ignored JSONL file. Each line needs a private
 `query_id`, the `lexical_ids` and `hybrid_ids` from `rag.py compare`, and a
