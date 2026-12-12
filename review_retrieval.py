@@ -31,6 +31,7 @@ button:focus-visible { outline: 3px solid #246f8d; }
   <h1>Local retrieval review</h1>
   <div class="controls">
     <button id="previous">Previous</button><button id="next">Next</button>
+    <label for="restore">Open saved ratings JSONL</label><input id="restore" type="file" accept=".jsonl,application/jsonl">
     <button id="save">Save ratings JSONL</button>
   </div>
 </header>
@@ -80,6 +81,39 @@ function render() {
 
 document.getElementById('previous').addEventListener('click', () => { position--; render(); });
 document.getElementById('next').addEventListener('click', () => { position++; render(); });
+document.getElementById('restore').addEventListener('change', async (event) => {
+  const file = event.target.files[0];
+  if (!file) return;
+  try {
+    if (file.size > 5_000_000) throw new Error('Ratings file is too large.');
+    const rows = (await file.text()).split(/\r?\n/).filter(line => line.trim()).map(line => JSON.parse(line));
+    if (rows.length !== reviews.length) throw new Error('Question count differs from this review page.');
+    const restored = rows.map((row, index) => {
+      const review = reviews[index];
+      if (row.query_id !== review.query_id ||
+          JSON.stringify(row.lexical_ids) !== JSON.stringify(review.lexical_ids) ||
+          JSON.stringify(row.hybrid_ids) !== JSON.stringify(review.hybrid_ids)) {
+        throw new Error('Question or ranked passages differ from this review page.');
+      }
+      const allowed = new Set(review.candidates.map(hit => String(hit.id)));
+      if (!row.relevance || Array.isArray(row.relevance) || typeof row.relevance !== 'object' ||
+          Object.entries(row.relevance).some(([id, grade]) =>
+            !allowed.has(id) || !Number.isInteger(grade) || grade < 0 || grade > 3)) {
+        throw new Error('Ratings must use this page’s passage IDs and grades 0–3.');
+      }
+      return row.relevance;
+    });
+    restored.forEach((ratings, index) => { grades[index] = ratings; });
+    position = restored.findIndex((ratings, index) =>
+      Object.keys(ratings).length < reviews[index].candidates.length);
+    if (position < 0) position = 0;
+    render();
+    document.getElementById('notice').textContent = 'Ratings restored. Continue with the first unfinished question.';
+  } catch (error) {
+    document.getElementById('notice').textContent = 'Could not restore ratings: ' + error.message;
+  }
+  event.target.value = '';
+});
 document.getElementById('save').addEventListener('click', () => {
   const lines = reviews.map((review, index) => JSON.stringify({
     query_id: review.query_id,
