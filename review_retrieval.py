@@ -1,6 +1,7 @@
 """Make a private, offline page for grading real retrieval results."""
 
 import argparse
+import hashlib
 import json
 from pathlib import Path
 
@@ -90,7 +91,8 @@ document.getElementById('restore').addEventListener('change', async (event) => {
     if (rows.length !== reviews.length) throw new Error('Question count differs from this review page.');
     const restored = rows.map((row, index) => {
       const review = reviews[index];
-      if (row.query_id !== review.query_id ||
+      if (row.review_fingerprint !== review.review_fingerprint ||
+          row.query_id !== review.query_id ||
           JSON.stringify(row.lexical_ids) !== JSON.stringify(review.lexical_ids) ||
           JSON.stringify(row.hybrid_ids) !== JSON.stringify(review.hybrid_ids)) {
         throw new Error('Question or ranked passages differ from this review page.');
@@ -116,6 +118,7 @@ document.getElementById('restore').addEventListener('change', async (event) => {
 });
 document.getElementById('save').addEventListener('click', () => {
   const lines = reviews.map((review, index) => JSON.stringify({
+    review_fingerprint: review.review_fingerprint,
     query_id: review.query_id,
     lexical_ids: review.lexical_ids,
     hybrid_ids: review.hybrid_ids,
@@ -174,6 +177,9 @@ def build_reviews(index, queries, limit):
                         "candidates": list(candidates.values())})
     if not reviews:
         raise ValueError("No questions found")
+    fingerprint = hashlib.sha256(json.dumps(reviews, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()
+    for review in reviews:
+        review["review_fingerprint"] = fingerprint
     return reviews
 
 

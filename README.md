@@ -77,8 +77,9 @@ and hybrid ranks. Grade its relevance 0–3, then save the ratings JSONL from
 the page. The saved file has IDs and grades but no question or passage text.
 Both the page and ratings are private; keep them under `outputs/`. Save before
 closing, then use **Open saved ratings JSONL** to resume later. The page checks
-the question IDs and both ranked lists before loading grades; a rebuilt review
-with different results needs fresh ratings.
+a fingerprint of its questions and displayed passages before loading grades,
+so ratings from a changed index or review set cannot silently attach to new
+text. A rebuilt review with different results needs fresh ratings.
 
 After reviewing both ranked lists against the local collection, put one
 question per line in an ignored JSONL file. Each line needs a private
