@@ -32,6 +32,7 @@ button:focus-visible { outline: 3px solid #246f8d; }
   <h1>Local retrieval review</h1>
   <div class="controls">
     <button id="previous">Previous</button><button id="next">Next</button>
+    <button id="unfinished">Next unfinished</button>
     <label for="restore">Open saved ratings JSONL</label><input id="restore" type="file" accept=".jsonl,application/jsonl">
     <button id="save">Save ratings JSONL</button>
   </div>
@@ -50,9 +51,16 @@ const el = (tag, text, className) => {
   return node;
 };
 
+function updateProgress() {
+  const rated = grades.reduce((count, row) => count + Object.keys(row).length, 0);
+  const total = reviews.reduce((count, review) => count + review.candidates.length, 0);
+  document.getElementById('progress').textContent =
+    `Question ${position + 1} of ${reviews.length} · ${Object.keys(grades[position]).length} of ${reviews[position].candidates.length} rated here · ${rated} of ${total} rated overall`;
+}
+
 function render() {
   const review = reviews[position];
-  document.getElementById('progress').textContent = `Question ${position + 1} of ${reviews.length} · ${Object.keys(grades[position]).length} of ${review.candidates.length} rated`;
+  updateProgress();
   document.getElementById('question').textContent = review.question;
   document.getElementById('previous').disabled = position === 0;
   document.getElementById('next').disabled = position === reviews.length - 1;
@@ -68,10 +76,14 @@ function render() {
     for (let grade = 0; grade <= 3; grade++) {
       const button = el('button', String(grade));
       button.type = 'button';
+      button.setAttribute('aria-label', `Rate this passage ${grade} out of 3`);
       button.setAttribute('aria-pressed', String(grades[position][hit.id] === grade));
       button.addEventListener('click', () => {
         grades[position][hit.id] = grade;
-        render();
+        for (const choice of choices.querySelectorAll('button')) {
+          choice.setAttribute('aria-pressed', String(choice === button));
+        }
+        updateProgress();
       });
       choices.append(button);
     }
@@ -82,6 +94,18 @@ function render() {
 
 document.getElementById('previous').addEventListener('click', () => { position--; render(); });
 document.getElementById('next').addEventListener('click', () => { position++; render(); });
+document.getElementById('unfinished').addEventListener('click', () => {
+  for (let offset = 1; offset <= reviews.length; offset++) {
+    const next = (position + offset) % reviews.length;
+    if (Object.keys(grades[next]).length < reviews[next].candidates.length) {
+      position = next;
+      render();
+      document.getElementById('notice').textContent = 'Showing the next unfinished question.';
+      return;
+    }
+  }
+  document.getElementById('notice').textContent = 'All passages have a rating.';
+});
 document.getElementById('restore').addEventListener('change', async (event) => {
   const file = event.target.files[0];
   if (!file) return;
