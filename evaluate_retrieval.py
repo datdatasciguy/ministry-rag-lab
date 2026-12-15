@@ -33,6 +33,9 @@ def read_reviews(path):
                 for key, grade in labels.items()
             ):
                 raise ValueError(f"Line {line_number}: relevance must map ID strings to grades 0–3")
+            candidate_ids = set(review["lexical_ids"] + review["hybrid_ids"])
+            if any(int(key) not in candidate_ids or str(int(key)) != key for key in labels):
+                raise ValueError(f"Line {line_number}: relevance contains an ID outside the ranked candidates")
             yield review
 
 
@@ -58,6 +61,10 @@ def evaluate(path, limit):
     reviewed = skipped = 0
     for review in read_reviews(path):
         labels = review["relevance"]
+        candidate_ids = set(review["lexical_ids"] + review["hybrid_ids"])
+        if not candidate_ids or any(str(item) not in labels for item in candidate_ids):
+            skipped += 1
+            continue
         pair = {mode: scores(review[f"{mode}_ids"], labels, limit)
                 for mode in totals}
         if any(value is None for value in pair.values()):

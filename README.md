@@ -89,15 +89,18 @@ question per line in an ignored JSONL file. Each line needs a private
 `query_id`, the `lexical_ids` and `hybrid_ids` from `rag.py compare`, and a
 `relevance` object mapping reviewed passage IDs (as strings) to grades 0–3.
 Use 0 for irrelevant, 1 for partly useful, 2 for relevant, and 3 for directly
-supporting the question. Review every retrieved ID within the chosen cutoff;
-you can label additional candidates for the ideal ranking. Then run:
+supporting the question. Rate every distinct passage returned by either method,
+including results past the chosen cutoff. The scorer skips a question until its
+whole reviewed candidate pool is rated, so the ideal ranking has complete
+grades. Then run:
 
 ```bash
 python evaluate_retrieval.py outputs/reviewed-rankings.jsonl --limit 10
 ```
 
 The scorer reports paired mean precision, nDCG, and reciprocal rank at the
-cutoff, plus the number of pairs skipped for missing judgments. It prints no
+cutoff, plus the number of pairs skipped for missing judgments. Ratings for IDs
+outside the ranked candidates are rejected. The scorer prints no
 questions, passages, or IDs. Scores use the reviewed candidate pool as their
 reference, not every relevant passage in the corpus; incomplete judgments and
 small question sets limit what the numbers mean. Keep review files and results
