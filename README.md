@@ -104,7 +104,21 @@ outside the ranked candidates are rejected. The scorer prints no
 questions, passages, or IDs. Scores use the reviewed candidate pool as their
 reference, not every relevant passage in the corpus; incomplete judgments and
 small question sets limit what the numbers mean. Keep review files and results
-local. Answer-support review is a separate step.
+local. Answer-support review is a separate step. With the local app and its
+chosen answer model running, make an offline page from the same private question
+file:
+
+```bash
+python review_answer_support.py --queries outputs/questions.jsonl --output outputs/answer-review-1.html --answer-sources 8
+```
+
+The script sends each question only to the app on `127.0.0.1:8000` and saves
+answers and retrieved passages inside the ignored HTML file. Read each answer
+against all displayed passages, check its citations, and grade it as unsupported,
+mixed, supported, or an appropriate abstention. Save ratings JSONL from the page;
+it contains IDs, a review fingerprint, and grades, without answer or passage text.
+Open that file in the page to resume. This creates a human review workflow, not
+an automatic answer-quality score. Keep the page and ratings local.
 
 When you add new, distinct book titles later, extend the index into a new file:
 
