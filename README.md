@@ -118,7 +118,11 @@ against all displayed passages, check its citations, and grade it as unsupported
 mixed, supported, or an appropriate abstention. Save ratings JSONL from the page;
 it contains IDs, a review fingerprint, and grades, without answer or passage text.
 Open that file in the page to resume. This creates a human review workflow, not
-an automatic answer-quality score. Keep the page and ratings local.
+an automatic answer-quality score. The script also keeps an ignored
+`.captures.jsonl` checkpoint beside the HTML. If a local answer fails, rerun
+the same command to resume without regenerating completed answers. The checkpoint
+contains private questions, answers and passages; keep it, the page and ratings
+local. Choose a new HTML filename for a new review so the existing one is preserved.
 
 When you add new, distinct book titles later, extend the index into a new file:
 

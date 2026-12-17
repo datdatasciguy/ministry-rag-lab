@@ -183,10 +183,41 @@ def local_answer(row, port, model, answer_sources):
                          "text": source["text"]} for source in sources]}
 
 
-def build_reviews(queries, port, model, answer_sources):
-    reviews = [local_answer(row, port, model, answer_sources) for row in queries]
-    if not reviews:
+def build_reviews(queries, port, model, answer_sources, capture=None):
+    queries = list(queries)
+    if not queries:
         raise ValueError("No questions found")
+    request_fingerprint = hashlib.sha256(json.dumps(
+        {"queries": queries, "port": port, "model": model, "answer_sources": answer_sources},
+        sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()
+    reviews = []
+    if capture and capture.exists():
+        for number, line in enumerate(capture.read_text(encoding="utf-8").splitlines(), 1):
+            if number > len(queries):
+                raise ValueError("Saved capture has more answers than the question file")
+            record = json.loads(line)
+            review = record.get("review") if isinstance(record, dict) else None
+            if (not isinstance(record, dict) or record.get("request_fingerprint") != request_fingerprint or
+                    not isinstance(review, dict) or review.get("query_id") != queries[number - 1]["query_id"] or
+                    review.get("question") != queries[number - 1]["question"] or
+                    not isinstance(review.get("answer"), str) or not isinstance(review.get("sources"), list) or
+                    any(not isinstance(source, dict) or not isinstance(source.get("text"), str)
+                        for source in review["sources"])):
+                raise ValueError("Saved capture does not match these questions and answer settings")
+            reviews.append(review)
+    for row in queries[len(reviews):]:
+        review = local_answer(row, port, model, answer_sources)
+        known_models = {item["model"] for item in reviews if item.get("model")}
+        if known_models and review["model"] and review["model"] not in known_models:
+            raise ValueError("The local answer model changed during this capture")
+        reviews.append(review)
+        if capture:
+            records = [{"request_fingerprint": request_fingerprint, "review": review} for review in reviews]
+            pending = capture.with_name(capture.name + ".pending")
+            pending.write_text("\n".join(json.dumps(record, ensure_ascii=False) for record in records) + "\n",
+                               encoding="utf-8")
+            pending.replace(capture)
+        print(f"Captured {len(reviews)} of {len(queries)} local answers")
     fingerprint = hashlib.sha256(json.dumps(reviews, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()
     for review in reviews:
         review["review_fingerprint"] = fingerprint
@@ -200,6 +231,7 @@ def main():
     parser.add_argument("--port", type=int, default=8000)
     parser.add_argument("--model", default="", help="Installed local answer model, or the app's saved default")
     parser.add_argument("--answer-sources", type=int, default=8)
+    parser.add_argument("--capture", help="Ignored JSONL checkpoint under outputs/; defaults beside the HTML")
     args = parser.parse_args()
     try:
         if not 1 <= args.port <= 65535 or not 1 <= args.answer_sources <= 40:
@@ -210,7 +242,11 @@ def main():
             raise ValueError("Save the private review page under outputs/")
         if output.exists():
             raise ValueError("Choose a new output filename to preserve the existing review")
-        reviews = build_reviews(read_queries(args.queries), args.port, args.model, args.answer_sources)
+        capture = Path(args.capture).resolve() if args.capture else output.with_suffix(".captures.jsonl")
+        if not capture.is_relative_to(private) or capture == output:
+            raise ValueError("Save the private capture under outputs/ with a separate filename")
+        capture.parent.mkdir(parents=True, exist_ok=True)
+        reviews = build_reviews(read_queries(args.queries), args.port, args.model, args.answer_sources, capture)
         payload = json.dumps(reviews, ensure_ascii=False).replace("<", "\\u003c")
         output.parent.mkdir(parents=True, exist_ok=True)
         output.write_text(PAGE.replace("__DATA__", payload), encoding="utf-8")
