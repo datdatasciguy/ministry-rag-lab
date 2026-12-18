@@ -39,7 +39,7 @@ button:focus-visible { outline: 3px solid #246f8d; }
   </div>
 </header>
 <p>Read the answer and its retrieved evidence. Check each substantive claim and citation. An abstention can be appropriate when this evidence does not answer the question.</p>
-<p><strong>0</strong> unsupported · <strong>1</strong> mixed or incomplete · <strong>2</strong> supported · <strong>3</strong> appropriate abstention</p>
+<p>For an answer: <strong>0</strong> unsupported · <strong>1</strong> mixed or incomplete · <strong>2</strong> supported. For an abstention: <strong>0</strong> unwarranted · <strong>3</strong> appropriate.</p>
 <p id="progress"></p><h2 id="question"></h2><p id="notice" role="status"></p>
 <main><section class="card"><h3>Answer</h3><p id="answer" class="body"></p><p id="answer-meta" class="meta"></p><div id="grades" class="grades"></div></section><section id="sources"></section></main>
 <script>
@@ -69,7 +69,7 @@ function render() {
   document.getElementById('next').disabled = position === reviews.length - 1;
   const choices = document.getElementById('grades');
   choices.replaceChildren(el('span', 'Human judgment: '));
-  for (let grade = 0; grade <= 3; grade++) {
+  for (const grade of review.abstain ? [0, 3] : [0, 1, 2]) {
     const button = el('button', String(grade));
     button.type = 'button';
     button.setAttribute('aria-label', `Rate answer support ${grade}`);
@@ -115,8 +115,9 @@ document.getElementById('restore').addEventListener('change', async (event) => {
     const rows = (await file.text()).split(/\r?\n/).filter(line => line.trim()).map(line => JSON.parse(line));
     if (rows.length !== reviews.length) throw new Error('Question count differs from this review page.');
     const restored = rows.map((row, index) => {
+      const allowed = reviews[index].abstain ? [0, 3] : [0, 1, 2];
       if (row.query_id !== reviews[index].query_id || row.review_fingerprint !== reviews[index].review_fingerprint ||
-          (row.support_grade !== null && (!Number.isInteger(row.support_grade) || row.support_grade < 0 || row.support_grade > 3))) {
+          (row.support_grade !== null && !allowed.includes(row.support_grade))) {
         throw new Error('Ratings do not match this review page.');
       }
       return row.support_grade;
@@ -162,7 +163,8 @@ def local_answer(row, port, model, answer_sources):
             result = json.load(response)
     except (HTTPError, URLError) as error:
         raise ValueError("The local app could not answer a question. Start it and check its local model.") from error
-    if not isinstance(result, dict) or not isinstance(result.get("answer"), str):
+    if (not isinstance(result, dict) or not isinstance(result.get("answer"), str) or
+            type(result.get("abstain")) is not bool):
         raise ValueError("The local app returned an invalid answer")
     sources = result.get("sources")
     citations = result.get("citations")

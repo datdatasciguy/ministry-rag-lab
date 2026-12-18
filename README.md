@@ -114,8 +114,9 @@ python review_answer_support.py --queries outputs/questions.jsonl --output outpu
 
 The script sends each question only to the app on `127.0.0.1:8000` and saves
 answers and retrieved passages inside the ignored HTML file. Read each answer
-against all displayed passages, check its citations, and grade it as unsupported,
-mixed, supported, or an appropriate abstention. Save ratings JSONL from the page;
+against all displayed passages and check its citations. Answered questions offer
+unsupported, mixed, or supported grades; abstentions offer unwarranted or
+appropriate grades. Save ratings JSONL from the page;
 it contains IDs, a review fingerprint, and grades, without answer or passage text.
 Open that file in the page to resume. This creates a human review workflow, not
 an automatic answer-quality score. The script also keeps an ignored
