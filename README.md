@@ -116,7 +116,8 @@ The script sends each question only to the app on `127.0.0.1:8000` and saves
 answers and retrieved passages inside the ignored HTML file. Read each answer
 against all displayed passages and check its citations. Answered questions offer
 unsupported, mixed, or supported grades; abstentions offer unwarranted or
-appropriate grades. Save ratings JSONL from the page;
+appropriate grades. Cited source links jump to the matching passage, with a
+link back to the answer. Save ratings JSONL from the page;
 it contains IDs, a review fingerprint, and grades, without answer or passage text.
 Open that file in the page to resume. This creates a human review workflow, not
 an automatic answer-quality score. The script also keeps an ignored

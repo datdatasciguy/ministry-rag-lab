@@ -26,6 +26,8 @@ button:focus-visible { outline: 3px solid #246f8d; }
 .meta { color: #4d6067; font-size: 14px; }
 .body { white-space: pre-wrap; overflow-wrap: anywhere; }
 .grades button[aria-pressed="true"] { background: #175b70; color: white; border-color: #175b70; }
+.source-links { display: flex; flex-wrap: wrap; gap: 10px; }
+.card:target { outline: 3px solid #246f8d; }
 #notice { min-height: 24px; color: #335d5a; }
 </style>
 <script id="reviews" type="application/json">__DATA__</script>
@@ -41,7 +43,7 @@ button:focus-visible { outline: 3px solid #246f8d; }
 <p>Read the answer and its retrieved evidence. Check each substantive claim and citation. An abstention can be appropriate when this evidence does not answer the question.</p>
 <p>For an answer: <strong>0</strong> unsupported · <strong>1</strong> mixed or incomplete · <strong>2</strong> supported. For an abstention: <strong>0</strong> unwarranted · <strong>3</strong> appropriate.</p>
 <p id="progress"></p><h2 id="question"></h2><p id="notice" role="status"></p>
-<main><section class="card"><h3>Answer</h3><p id="answer" class="body"></p><p id="answer-meta" class="meta"></p><div id="grades" class="grades"></div></section><section id="sources"></section></main>
+<main><section id="answer-card" class="card"><h3>Answer</h3><p id="answer" class="body"></p><p id="answer-meta" class="meta"></p><nav id="source-links" class="source-links" aria-label="Cited sources"></nav><div id="grades" class="grades"></div></section><section id="sources"></section></main>
 <script>
 const reviews = JSON.parse(document.getElementById('reviews').textContent);
 const grades = reviews.map(() => null);
@@ -65,6 +67,13 @@ function render() {
   document.getElementById('answer').textContent = review.answer;
   document.getElementById('answer-meta').textContent =
     `Model: ${review.model || 'local default'} · claimed support: ${review.support_level} · abstained: ${review.abstain} · cited sources: ${review.citations.join(', ') || 'none'}`;
+  const links = document.getElementById('source-links');
+  links.replaceChildren();
+  for (const number of new Set(review.citations)) {
+    const link = el('a', `Cited source [${number}]`);
+    link.href = `#source-${position}-${number}`;
+    links.append(link);
+  }
   document.getElementById('previous').disabled = position === 0;
   document.getElementById('next').disabled = position === reviews.length - 1;
   const choices = document.getElementById('grades');
@@ -87,9 +96,13 @@ function render() {
   list.replaceChildren();
   review.sources.forEach((source, index) => {
     const card = el('article', '', 'card');
+    card.id = `source-${position}-${index + 1}`;
     card.append(el('h3', `[${index + 1}] ${source.title}${source.heading ? ' · ' + source.heading : ''}`));
     card.append(el('p', `${source.kind} · ${source.author} · ${review.citations.includes(index + 1) ? 'cited' : 'retrieved'}`, 'meta'));
     card.append(el('p', source.text, 'body'));
+    const back = el('a', 'Back to answer');
+    back.href = '#answer-card';
+    card.append(back);
     list.append(card);
   });
 }
