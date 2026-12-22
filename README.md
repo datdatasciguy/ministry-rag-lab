@@ -76,8 +76,9 @@ Open the HTML locally. It shows each distinct passage once with its lexical
 and hybrid ranks. Grade its relevance 0–3, then save the ratings JSONL from
 the page. The progress line shows ratings for the current question and the
 whole review. **Next unfinished** skips to another question needing ratings;
-selecting a grade keeps your place on the page. The saved file has IDs and
-grades but no question or passage text.
+**Show unrated passages only** hides completed cards while you work, and you
+can turn it off to revisit a grade. Selecting a grade keeps your place on the
+page. The saved file has IDs and grades but no question or passage text.
 Both the page and ratings are private; keep them under `outputs/`. Save before
 closing, then use **Open saved ratings JSONL** to resume later. The page checks
 a fingerprint of its questions and displayed passages before loading grades,

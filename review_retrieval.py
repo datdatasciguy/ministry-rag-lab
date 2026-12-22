@@ -25,6 +25,7 @@ button:focus-visible { outline: 3px solid #246f8d; }
 .excerpt { white-space: pre-wrap; overflow-wrap: anywhere; }
 .grades { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
 .grades button[aria-pressed="true"] { background: #175b70; color: white; border-color: #175b70; }
+.candidate[hidden] { display: none; }
 #notice { min-height: 24px; color: #335d5a; }
 </style>
 <script id="reviews" type="application/json">__DATA__</script>
@@ -39,6 +40,7 @@ button:focus-visible { outline: 3px solid #246f8d; }
 </header>
 <p>This page and its passages stay on this computer. Rate each distinct result once; shared hits appear once with both ranks.</p>
 <p><strong>0</strong> irrelevant · <strong>1</strong> partly useful · <strong>2</strong> relevant · <strong>3</strong> directly supports the question</p>
+<label><input id="unrated-only" type="checkbox"> Show unrated passages only</label>
 <p id="progress"></p><h2 id="question"></h2><p id="notice" role="status"></p><main id="candidates"></main>
 <script>
 const reviews = JSON.parse(document.getElementById('reviews').textContent);
@@ -56,6 +58,18 @@ function updateProgress() {
   const total = reviews.reduce((count, review) => count + review.candidates.length, 0);
   document.getElementById('progress').textContent =
     `Question ${position + 1} of ${reviews.length} · ${Object.keys(grades[position]).length} of ${reviews[position].candidates.length} rated here · ${rated} of ${total} rated overall`;
+}
+
+function updateVisibility() {
+  const onlyUnrated = document.getElementById('unrated-only').checked;
+  const review = reviews[position];
+  const cards = document.querySelectorAll('.candidate');
+  cards.forEach((card, index) => {
+    card.hidden = onlyUnrated && grades[position][review.candidates[index].id] !== undefined;
+  });
+  const remaining = [...cards].filter(card => !card.hidden).length;
+  document.getElementById('notice').textContent = onlyUnrated && !remaining
+    ? 'All passages on this question are rated. Choose Next unfinished to continue.' : '';
 }
 
 function render() {
@@ -84,13 +98,17 @@ function render() {
           choice.setAttribute('aria-pressed', String(choice === button));
         }
         updateProgress();
+        updateVisibility();
       });
       choices.append(button);
     }
     card.append(choices);
     list.append(card);
   }
+  updateVisibility();
 }
+
+document.getElementById('unrated-only').addEventListener('change', updateVisibility);
 
 document.getElementById('previous').addEventListener('click', () => { position--; render(); });
 document.getElementById('next').addEventListener('click', () => { position++; render(); });
