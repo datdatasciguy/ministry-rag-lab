@@ -130,6 +130,7 @@ document.getElementById('restore').addEventListener('change', async (event) => {
     const restored = rows.map((row, index) => {
       const allowed = reviews[index].abstain ? [0, 3] : [0, 1, 2];
       if (row.query_id !== reviews[index].query_id || row.review_fingerprint !== reviews[index].review_fingerprint ||
+          (row.abstain !== undefined && row.abstain !== reviews[index].abstain) ||
           (row.support_grade !== null && !allowed.includes(row.support_grade))) {
         throw new Error('Ratings do not match this review page.');
       }
@@ -148,6 +149,7 @@ document.getElementById('restore').addEventListener('change', async (event) => {
 document.getElementById('save').addEventListener('click', () => {
   const lines = reviews.map((review, index) => JSON.stringify({
     query_id: review.query_id, review_fingerprint: review.review_fingerprint,
+    abstain: review.abstain,
     support_grade: grades[index]
   })).join('\n') + '\n';
   const url = URL.createObjectURL(new Blob([lines], {type: 'application/jsonl'}));

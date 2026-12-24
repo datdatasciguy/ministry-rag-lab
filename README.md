@@ -119,13 +119,25 @@ against all displayed passages and check its citations. Answered questions offer
 unsupported, mixed, or supported grades; abstentions offer unwarranted or
 appropriate grades. Cited source links jump to the matching passage, with a
 link back to the answer. Save ratings JSONL from the page;
-it contains IDs, a review fingerprint, and grades, without answer or passage text.
+it contains IDs, a review fingerprint, answered/abstained status, and grades,
+without answer or passage text.
 Open that file in the page to resume. This creates a human review workflow, not
 an automatic answer-quality score. The script also keeps an ignored
 `.captures.jsonl` checkpoint beside the HTML. If a local answer fails, rerun
 the same command to resume without regenerating completed answers. The checkpoint
 contains private questions, answers and passages; keep it, the page and ratings
 local. Choose a new HTML filename for a new review so the existing one is preserved.
+
+After rating, summarize each exported JSONL file locally:
+
+```bash
+python evaluate_answer_support.py outputs/answer-support-ratings.jsonl
+```
+
+The command counts unsupported, mixed, and supported answers separately from
+unwarranted and appropriate abstentions, and shows how many remain unrated. It
+prints no questions, passages, or IDs. Keep separate review batches in separate
+files; these counts describe only the questions you actually reviewed.
 
 When you add new, distinct book titles later, extend the index into a new file:
 
