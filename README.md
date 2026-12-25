@@ -128,16 +128,18 @@ the same command to resume without regenerating completed answers. The checkpoin
 contains private questions, answers and passages; keep it, the page and ratings
 local. Choose a new HTML filename for a new review so the existing one is preserved.
 
-After rating, summarize each exported JSONL file locally:
+After rating, summarize one or more exported JSONL files locally:
 
 ```bash
 python evaluate_answer_support.py outputs/answer-support-ratings.jsonl
+python evaluate_answer_support.py outputs/first-ratings.jsonl outputs/remaining-ratings.jsonl
 ```
 
 The command counts unsupported, mixed, and supported answers separately from
 unwarranted and appropriate abstentions, and shows how many remain unrated. It
-prints no questions, passages, or IDs. Keep separate review batches in separate
-files; these counts describe only the questions you actually reviewed.
+prints no questions, passages, or IDs. Keep each review batch in its own file;
+the scorer combines distinct questions and rejects duplicate IDs across files.
+These counts describe only the questions you actually reviewed.
 
 When you add new, distinct book titles later, extend the index into a new file:
 

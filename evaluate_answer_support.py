@@ -43,23 +43,31 @@ def read_ratings(path):
                 raise ValueError(f"Line {number}: grade does not fit answered or abstained status")
             seen.add(query_id)
             fingerprint = current
-            yield abstain, grade
+            yield query_id, abstain, grade
+    if not seen:
+        raise ValueError("A ratings file is empty")
 
 
-def summarize(path):
+def summarize(paths):
+    paths = [paths] if isinstance(paths, (str, Path)) else list(paths)
+    if not paths:
+        raise ValueError("Choose at least one ratings file")
     counts = {False: Counter(), True: Counter()}
     questions = 0
-    for abstain, grade in read_ratings(path):
-        questions += 1
-        counts[abstain]["unrated" if grade is None else LABELS[abstain][grade]] += 1
-    if not questions:
-        raise ValueError("No ratings found")
+    seen = set()
+    for path in paths:
+        for query_id, abstain, grade in read_ratings(path):
+            if query_id in seen:
+                raise ValueError("A question appears in more than one ratings file")
+            seen.add(query_id)
+            questions += 1
+            counts[abstain]["unrated" if grade is None else LABELS[abstain][grade]] += 1
     answered = {label: counts[False][label] for label in LABELS[False].values()}
     abstained = {label: counts[True][label] for label in LABELS[True].values()}
     answered["unrated"] = counts[False]["unrated"]
     abstained["unrated"] = counts[True]["unrated"]
     unrated = answered["unrated"] + abstained["unrated"]
-    return {"status": "complete" if not unrated else "incomplete",
+    return {"status": "complete" if not unrated else "incomplete", "batches": len(paths),
             "questions": questions, "rated": questions - unrated, "unrated": unrated,
             "answered": answered, "abstained": abstained,
             "limitation": "Counts describe these human ratings only; they do not establish corpus-wide answer quality."}
@@ -67,7 +75,7 @@ def summarize(path):
 
 def main():
     parser = argparse.ArgumentParser(description="Summarize local human answer-support ratings")
-    parser.add_argument("ratings", help="Private JSONL exported by the answer-support review page")
+    parser.add_argument("ratings", nargs="+", help="Private JSONL files exported by answer-support review pages")
     args = parser.parse_args()
     try:
         print(json.dumps(summarize(args.ratings), indent=2))
