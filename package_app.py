@@ -12,11 +12,28 @@ def package(output):
     output = Path(output).resolve()
     if output.exists():
         raise ValueError("Choose a new package filename")
+    if output.is_relative_to(root) and not output.is_relative_to(root / "outputs"):
+        raise ValueError("Save a ZIP inside this repo only under ignored outputs/")
+
+    sources = []
+    for name in FILES:
+        relative = Path(name)
+        if relative.is_absolute() or ".." in relative.parts:
+            raise ValueError("Code allowlist contains an unsafe path")
+        source = root
+        for part in relative.parts:
+            source = source / part
+            if source.is_symlink():
+                raise ValueError("Code allowlist contains a link")
+        if not source.is_file() or not source.resolve().is_relative_to(root):
+            raise ValueError("Code allowlist contains a missing or external file")
+        sources.append((source, name))
+
     output.parent.mkdir(parents=True, exist_ok=True)
-    # A fixed code allowlist never walks a user's book directory
+    # Check every allowed file before creating the ZIP
     with ZipFile(output, "x", ZIP_DEFLATED) as archive:
-        for name in FILES:
-            archive.write(root / name, "ministry-search-rag/" + name)
+        for source, name in sources:
+            archive.write(source, "ministry-search-rag/" + name)
     return output
 
 def main():

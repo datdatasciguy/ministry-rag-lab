@@ -8,6 +8,8 @@ Send the GitHub link or a code-only ZIP prepared by `package_app.py`. They also
 need Python 3.11+, Ollama for model features, and a collection they are permitted
 to use. GitHub does not contain the books, Bible, footnotes, your index, or models.
 No paid API key or cloud account is required for local inference.
+The ZIP builder checks its fixed file list for missing files and links before
+writing. If you save the ZIP inside this checkout, use ignored `outputs/`.
 
 Your `http://127.0.0.1:8766` address points to your own computer. On their computer,
 that address points to their computer. The current app is a local application;
